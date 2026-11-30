@@ -19,4 +19,4 @@ const auth = getAuth(app);
 const store = getStorage(app);
 const firestore = getFirestore(app);
   
-export {auth, store, firestore}
+export {app, auth, store, firestore}

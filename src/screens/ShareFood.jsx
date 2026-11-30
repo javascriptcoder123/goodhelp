@@ -13,6 +13,7 @@ import Button from '../components/Button';
 import ImageDropper from '../components/ImageDropper';
 import SearchLocationInput from '../components/SearchLocationInput';
 import Select from '../components/Select';
+import PhotoToListings from '../components/PhotoToListings';
 
 export default function ShareFood(props) {
 
@@ -140,6 +141,34 @@ export default function ShareFood(props) {
     selectREF2?.current?.reset();
   }
 
+  // Adds every item Gemini found in a donation photo (after the donor has
+  // reviewed them), sharing this form's address, phone, dates and comments.
+  function onAddDetectedItems(detected, pictureURL) {
+    if (!selectedStartDate) {
+      Alert.alert('Missing date', 'Please select an availability date on the calendar first.');
+      return false;
+    }
+    const newItems = detected.map((d) => ({
+      docId: doc(collection(firestore, "food")).id,
+      title: d.title.trim(),
+      groupID: groupID,
+      picture: pictureURL,
+      quantity: d.quantity,
+      address: location,
+      phoneNumber: phoneNumber.value,
+      email: props.route.params.user.email,
+      comments: comments.value,
+      startDate: selectedStartDate.toDate(),
+      endDate: (selectedEndDate || selectedStartDate).toDate(),
+      dateCreated: new Date(),
+      deliverable: isEnabled,
+      type: d.type,
+      condition: d.condition,
+    }));
+    setLIST(LIST => [...LIST, ...newItems]);
+    return true;
+  }
+
   async function onSubmitItems() {
     if (LIST.length === 0) {
       Alert.alert('No items to submit', 'Add at least one item to your donation before submitting.');
@@ -176,7 +205,7 @@ export default function ShareFood(props) {
           <View>
             <Text style={styles.formheading}>Donate Food</Text>
             <Text style={styles.formintro}>No one has ever become poor from giving.</Text>
-            <Text style={styles.helperText}>Donating more than one item? Add each item of your donation individually below, then tap Submit Items once you've added everything.</Text>
+            <Text style={styles.helperText}>Donating more than one item? Use Quick add from a photo to list several items at once, or add each item individually below. Tap Submit Items once you've added everything.</Text>
           </View>
           <View style={styles.switchContainer}>
             <View style={{flexDirection: "row", gap: 5}}>
@@ -263,6 +292,12 @@ export default function ShareFood(props) {
             error={!!comments.error}
             errorText={comments.error}
             autoCapitalize="none"
+          />
+          <PhotoToListings
+            kind="food"
+            types={items}
+            conditions={condition}
+            onAddItems={onAddDetectedItems}
           />
           <ImageDropper ref={imageDropperRef} setImageURL={setImageURL} onUploadingChange={setImageUploading} />
           <View style={styles.centered}>
